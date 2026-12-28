@@ -13,21 +13,20 @@ export const DEFAULT_ROLES = [
   { id: "lord",     name: "Лорд Тьмы",     color: "#ef4444", desc: "Заместитель",   order: 2, system: true },
   { id: "knight",   name: "Рыцарь Смерти", color: "#3b82f6", desc: "Офицер",        order: 3, system: true },
   { id: "skeleton", name: "Скелет Ужаса",  color: "#a855f7", desc: "Офицер",        order: 4, system: true },
-  { id: "soul",     name: "Тёмная душа",   color: "#a4b1c0", desc: "Боец",          order: 5, system: true },
-  { id: "ally",     name: "Союзник",       color: "rainbow", desc: "Союзник семьи", order: 99, system: true, isAlly: true }
+  { id: "soul",     name: "Тёмная душа",   color: "#a4b1c0", desc: "Боец",          order: 5, system: true }
 ];
 
 function getDemoRoles() {
   const raw = localStorage.getItem(DEMO_KEY);
   if (raw) {
-    try { return JSON.parse(raw); } catch {}
+    try { return JSON.parse(raw).filter(r => r.id !== "ally"); } catch {}
   }
   localStorage.setItem(DEMO_KEY, JSON.stringify(DEFAULT_ROLES));
   return [...DEFAULT_ROLES];
 }
 
 function saveDemoRoles(roles) {
-  localStorage.setItem(DEMO_KEY, JSON.stringify(roles));
+  localStorage.setItem(DEMO_KEY, JSON.stringify(roles.filter(r => r.id !== "ally")));
 }
 
 export async function listRoles(force = false) {
@@ -39,7 +38,8 @@ export async function listRoles(force = false) {
   try {
     const snap = await getDocs(collection(db, "roles"));
     if (!snap.empty) {
-      const roles = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const roles = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(r => r.id !== "ally");
       roles.sort((a, b) => (a.order || 0) - (b.order || 0));
       cacheSet(CACHE_KEY, roles);
       return roles;
@@ -65,7 +65,7 @@ async function initializeDefaultRoles() {
 }
 
 export async function getRole(roleId) {
-  if (!roleId) return null;
+  if (!roleId || roleId === "ally") return null;
   const roles = await listRoles();
   return roles.find(r => r.id === roleId) || null;
 }
@@ -98,6 +98,7 @@ export async function createRole({ name, color, desc = "" }) {
 }
 
 export async function updateRole(roleId, updates) {
+  if (roleId === "ally") return;
   const roles = await listRoles();
   const role = roles.find(r => r.id === roleId);
   if (!role) throw new Error("Роль не найдена");
@@ -127,6 +128,7 @@ export async function updateRole(roleId, updates) {
 }
 
 export async function deleteRole(roleId) {
+  if (roleId === "ally") return;
   const roles = await listRoles();
   const role = roles.find(r => r.id === roleId);
   if (!role) throw new Error("Роль не найдена");
