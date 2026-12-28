@@ -45,31 +45,14 @@ const CHATS = {
     pinBarId: "chatPinBar",
     pinAuthorId: "chatPinAuthor",
     pinTextId: "chatPinText"
-  },
-  allies: {
-    containerId: "chatAlliesMessages",
-    inputId: "chatAlliesInput",
-    sendId: "chatAlliesSend",
-    emojiBtnId: "chatAlliesEmojiBtn",
-    emojiPickerId: "chatAlliesEmojiPicker",
-    newBtnId: "chatAlliesNewBtn",
-    replyBarId: "chatAlliesReplyBar",
-    replyNameId: "chatAlliesReplyToName",
-    replyTextId: "chatAlliesReplyToText",
-    badgeId: "chatAlliesBadge",
-    themePickerId: "chatAlliesThemePicker",
-    panelId: "chat-allies",
-    pinBarId: "chatAlliesPinBar",
-    pinAuthorId: "chatAlliesPinAuthor",
-    pinTextId: "chatAlliesPinText"
   }
 };
 
-const unsubscribers = { residents: null, allies: null };
-const lastMessageId = { residents: null, allies: null };
-const firstLoad = { residents: true, allies: true };
-const hiddenMessages = { residents: new Set(), allies: new Set() };
-const currentMessages = { residents: [], allies: [] };
+const unsubscribers = { residents: null };
+const lastMessageId = { residents: null };
+const firstLoad = { residents: true };
+const hiddenMessages = { residents: new Set() };
+const currentMessages = { residents: [] };
 
 let notificationsInited = false;
 
@@ -97,14 +80,7 @@ export function initChat() {
   const user = getCurrentUser();
   if (!user) return;
 
-  const isAlly = user.role === "ally";
-
-  if (isAlly) {
-    initOneChat("allies");
-  } else {
-    initOneChat("residents");
-    initOneChat("allies");
-  }
+  initOneChat("residents");
 
   try { setupPresence(); } catch (e) { console.warn("Presence failed:", e); }
 
@@ -118,11 +94,6 @@ export function initChat() {
       markChatAsRead("residents");
       resetChatUnread("chat");
       scrollToBottom("residents", true);
-    }
-    if (e.detail.tab === "chat-allies") {
-      markChatAsRead("allies");
-      resetChatUnread("chat-allies");
-      scrollToBottom("allies", true);
     }
   });
 }
@@ -194,18 +165,13 @@ function initOneChat(chatId) {
       });
 
       if (count === 0) {
-        const emptyMsg = chatId === "allies"
-          ? "Беседа союзников пуста. Будьте первым!"
-          : "Беседа резидентов пуста. Будьте первым!";
-        container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px;font-size:12px;">' + emptyMsg + '</div>';
+        container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px;font-size:12px;">Беседа резидентов пуста. Будьте первым!</div>';
       }
 
-      // Проверка на новое сообщение
       if (newestMsg && !firstLoad[chatId] && newestMsg.id !== lastMessageId[chatId]) {
         const isOwn = newestMsg.authorId === getCurrentUser().uid;
         notifyNewMessage(newestMsg, isOwn, chatId);
 
-        // Если это чужое сообщение и юзер не внизу — увеличиваем счётчик
         if (!isOwn) {
           const cont = document.getElementById(cfg.containerId);
           if (cont) {
@@ -220,10 +186,8 @@ function initOneChat(chatId) {
       if (newestMsg) lastMessageId[chatId] = newestMsg.id;
       firstLoad[chatId] = false;
 
-      // Автоскролл (если юзер внизу)
       scrollToBottomForChat(chatId);
 
-      // Обновляем «прочитано до»
       if (newestMsg && !hiddenMessages[chatId].has(newestMsg.id)) {
         setLastRead(chatId, newestMsg.id);
       }
@@ -409,7 +373,6 @@ function updatePinBar(chatId, pinData) {
   };
 }
 
-// ==================== ПРОВЕРКА МУТА ====================
 async function checkMutedFresh(user) {
   if (isMuted(user)) {
     const left = getMuteRemaining(user);
@@ -446,18 +409,12 @@ async function checkMutedFresh(user) {
   return false;
 }
 
-// ==================== ОТПРАВКА ТЕКСТА ====================
 async function sendMessageTo(chatId, text) {
   const user = getCurrentUser();
   if (!user || !text.trim()) return;
 
   const muted = await checkMutedFresh(user);
   if (muted) return;
-
-  if (user.role === "ally" && chatId === "residents") {
-    toast("Союзники не могут писать в беседу резидентов", "warn");
-    return;
-  }
 
   const reply = window.__currentReplies && window.__currentReplies[chatId];
 
@@ -481,29 +438,21 @@ async function sendMessageTo(chatId, text) {
     clearReplyForChat(chatId);
     markChatAsRead(chatId);
 
-    // Своё сообщение — «прочитано»
     if (ref && ref.id) setLastRead(chatId, ref.id);
 
-    const chatLabel = chatId === "allies" ? "Союз-чат" : "Чат";
-    addDashEvent("💬", user.login + " (" + chatLabel + "): " + text.substring(0, 60), { type: "chat" })
+    addDashEvent("💬", user.login + " (Чат): " + text.substring(0, 60), { type: "chat" })
       .catch(() => {});
   } catch (e) {
     toast("Ошибка: " + e.message, "warn");
   }
 }
 
-// ==================== ОТПРАВКА ГОЛОСОВОГО ====================
 async function sendVoiceTo(chatId, blob, durationMs, mime) {
   const user = getCurrentUser();
   if (!user) return;
 
   const muted = await checkMutedFresh(user);
   if (muted) return;
-
-  if (user.role === "ally" && chatId === "residents") {
-    toast("Союзники не могут писать в беседу резидентов", "warn");
-    return;
-  }
 
   const ext = (mime && mime.includes("ogg")) ? "ogg"
             : (mime && mime.includes("webm")) ? "webm"
@@ -626,7 +575,6 @@ function setupInputForChat(chatId) {
     .catch(err => console.warn("Poll btn init failed:", err));
 }
 
-// ==================== СКРОЛЛ ====================
 function setupScroll(chatId) {
   setupScrollForChat(chatId);
   restoreLastRead(chatId);
@@ -636,7 +584,6 @@ function scrollToBottomForChat(chatId, force = false) {
   scrollToBottom(chatId, force);
 }
 
-// ==================== REPLY ====================
 function setReplyToChat(chatId, msg) {
   const cfg = CHATS[chatId];
   if (!cfg) return;
@@ -665,9 +612,7 @@ function clearReplyForChat(chatId) {
 }
 
 window.__clearReply = function() { clearReplyForChat("residents"); };
-window.__clearReplyAllies = function() { clearReplyForChat("allies"); };
 
-// ==================== ТЕМА ====================
 function initThemeForChat(chatId) {
   const cfg = CHATS[chatId];
   if (!cfg) return;
@@ -691,7 +636,6 @@ function initThemeForChat(chatId) {
   });
 }
 
-// ==================== ХЕЛПЕРЫ ====================
 function formatDuration(ms) {
   const total = Math.floor(ms / 1000);
   const m = Math.floor(total / 60);
