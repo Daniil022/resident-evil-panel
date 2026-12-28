@@ -141,7 +141,6 @@ export function renderMessage(msg, grouped, handlers, currentUid) {
   return wrap;
 }
 
-// ==================== ФАЙЛЫ ====================
 function renderAttachments(msg) {
   const wrap = document.createElement("div");
   wrap.className = "msg-attachments";
@@ -196,7 +195,6 @@ function formatSize(bytes) {
   return (bytes / (1024 * 1024)).toFixed(1) + " МБ";
 }
 
-// ==================== ОПРОСЫ ====================
 function renderPoll(msg, handlers, chatId) {
   const wrap = document.createElement("div");
   wrap.className = "msg-poll";
@@ -260,7 +258,6 @@ function renderPoll(msg, handlers, chatId) {
   return wrap;
 }
 
-// ==================== ТЕКСТ ====================
 function renderText(text) {
   if (!text) return { html: "", isBigEmoji: false };
 
@@ -315,6 +312,5 @@ function roleToClass(role) {
   if (role === "emperor") return "gold";
   if (role === "lord") return "red";
   if (role === "knight" || role === "skeleton") return "blue";
-  if (role === "ally") return "rainbow";
   return "";
 }
