@@ -65,12 +65,9 @@ export async function login(loginName, pin) {
   if (!found) return { ok: false, error: "Пользователь не найден" };
   if (String(found.data.pin) !== String(pin)) return { ok: false, error: "Неверный PIN-код" };
 
-  // Авто-разбан/размут, если истёк срок
   try {
     const { autoLiftExpired } = await import("./punishments.js");
     await autoLiftExpired(found.uid);
-
-    // Перечитываем после авто-разбана
     const fresh = await getUserById(found.uid);
     if (fresh) found.data = fresh.data;
   } catch (e) {}
@@ -84,7 +81,7 @@ export async function login(loginName, pin) {
   const user = {
     uid: found.uid,
     login: found.data.login,
-    role: found.data.role || "soul",
+    role: found.data.role === "ally" ? "soul" : (found.data.role || "soul"),
     division: found.data.division || null,
     avatar: found.data.avatar || null,
     muted: found.data.muted || false,
@@ -108,6 +105,7 @@ export function tryRestoreSession() {
 export async function createUser({ login, pin, role, division = null }) {
   if (!/^[A-Za-z0-9_]{3,32}$/.test(login)) throw new Error("Неверный формат логина");
   if (!/^[0-9]{4,8}$/.test(pin)) throw new Error("PIN: 4-8 цифр");
+  if (role === "ally") role = "soul";
 
   const existing = await findUserByLogin(login);
   if (existing) throw new Error("Логин уже занят");
@@ -160,7 +158,6 @@ export async function listUsers(force = false) {
     users = getDemoUsers();
   }
 
-  // Обогащаем lastSeen из presence
   try {
     const presenceSnap = await getDocs(collection(db, "presence"));
     const seenMap = {};
@@ -242,7 +239,6 @@ export async function updateAvatar(uid, avatarUrl) {
   cacheInvalidate(CACHE_KEY_USERS);
 }
 
-// ==================== WARN (прокси на punishments.js) ====================
 export async function warnUser(uid, reason = "") {
   const { addWarn } = await import("./punishments.js");
   return addWarn(uid, reason);
@@ -271,6 +267,7 @@ export async function incrementContracts(uid, by = 1) {
 }
 
 export async function clearRoleFromUsers(roleId) {
+  if (roleId === "ally") return;
   const users = await listUsers(true);
   for (const u of users) {
     if (u.role === roleId) {
@@ -288,14 +285,12 @@ export async function clearDivisionFromUsers(divId) {
   }
 }
 
-export function isAlly(user) {
-  if (!user) return false;
-  return user.role === "ally";
+export function isAlly() {
+  return false;
 }
 
 export function isResident(user) {
-  if (!user) return false;
-  return user.role !== "ally";
+  return !!user;
 }
 
 export const WARN_LIMIT = MAX_WARN;
