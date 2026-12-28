@@ -26,9 +26,7 @@ import { initOnline, renderOnline } from "./modules/online.js";
 import { preloadColorData, applyColorsToDOM, getRoleColor, getRoleName } from "./core/colorize.js";
 
 document.addEventListener("DOMContentLoaded", () => {
-  // ✅ Глобальная обработка ошибок
   initGlobalErrorHandler();
-
   initSounds();
   initPWA();
   setupAuthScreen();
@@ -109,8 +107,7 @@ function setupAuthScreen() {
     const nick = document.getElementById("regNick").value.trim();
     const pin = document.getElementById("regPin").value.trim();
     const pin2 = document.getElementById("regPin2").value.trim();
-    const typeEl = document.querySelector('input[name="regType"]:checked');
-    const type = typeEl ? typeEl.value : "resident";
+    const type = "resident";
 
     if (pin !== pin2) {
       regError.textContent = "PIN-коды не совпадают";
@@ -151,17 +148,11 @@ function enterApp(user) {
 
   if (nameEl) nameEl.textContent = user.login;
 
-  const ally = user.role === "ally";
-
   if (roleEl) {
     try {
       roleEl.textContent = getRoleName(user.role);
       roleEl.className = "role-tag";
-      if (ally) {
-        roleEl.classList.add("role-tag-rainbow");
-      } else {
-        roleEl.style.color = getRoleColor(user.role);
-      }
+      roleEl.style.color = getRoleColor(user.role);
     } catch (e) {
       roleEl.textContent = user.role || "—";
     }
@@ -175,10 +166,7 @@ function enterApp(user) {
     } else {
       avatarEl.textContent = user.login.charAt(0).toUpperCase();
     }
-    if (ally) avatarEl.classList.add("avatar-rainbow");
   }
-
-  applyRoleVisibility(ally);
 
   const navAdmin = document.getElementById("navAdmin");
   const navApplications = document.getElementById("navApplications");
@@ -195,9 +183,8 @@ function enterApp(user) {
   setupProfileClicks();
   if (user.avatar) updateDashAvatar(user);
 
-  // ✅ Автобэкап только для админов
   if (isAdminRole) {
-    startAutoBackupTimer(6 * 60 * 60 * 1000); // каждые 6 часов
+    startAutoBackupTimer(6 * 60 * 60 * 1000);
   }
 
   const inited = {
@@ -216,15 +203,15 @@ function enterApp(user) {
 
     if (tab === "admin" && isAdminRole && !inited.admin) { inited.admin = true; try { initAdmin(); } catch (err) {} }
     if (tab === "applications" && isAdminRole && !inited.applications) { inited.applications = true; try { initApplicationsPage(); } catch (err) {} }
-    if (tab === "contracts" && !ally && !inited.contracts) { inited.contracts = true; try { initContracts(); } catch (err) {} }
-    if (tab === "allies" && !ally && !inited.allies) { inited.allies = true; try { initAllies(); } catch (err) {} }
-    if (tab === "rules" && !ally && !inited.rules) { inited.rules = true; try { initRules(); } catch (err) {} }
-    if (tab === "music" && !ally && !inited.music) { inited.music = true; try { initMusic(); } catch (err) {} }
-    if (tab === "album" && !ally && !inited.album) { inited.album = true; try { initAlbum(); } catch (err) {} }
-    if (tab === "news" && !ally && !inited.captas) { inited.captas = true; try { initCaptas(); } catch (err) {} }
-    if (tab === "premiums" && !ally && !inited.premiums) { inited.premiums = true; try { initPremiums(); } catch (err) {} }
-    if (tab === "nicks" && !ally && !inited.nicks) { inited.nicks = true; try { initNicks(); } catch (err) {} }
-    if (tab === "ranks" && !ally && !inited.ranks) { inited.ranks = true; try { initRanks(); } catch (err) {} }
+    if (tab === "contracts" && !inited.contracts) { inited.contracts = true; try { initContracts(); } catch (err) {} }
+    if (tab === "allies" && !inited.allies) { inited.allies = true; try { initAllies(); } catch (err) {} }
+    if (tab === "rules" && !inited.rules) { inited.rules = true; try { initRules(); } catch (err) {} }
+    if (tab === "music" && !inited.music) { inited.music = true; try { initMusic(); } catch (err) {} }
+    if (tab === "album" && !inited.album) { inited.album = true; try { initAlbum(); } catch (err) {} }
+    if (tab === "news" && !inited.captas) { inited.captas = true; try { initCaptas(); } catch (err) {} }
+    if (tab === "premiums" && !inited.premiums) { inited.premiums = true; try { initPremiums(); } catch (err) {} }
+    if (tab === "nicks" && !inited.nicks) { inited.nicks = true; try { initNicks(); } catch (err) {} }
+    if (tab === "ranks" && !inited.ranks) { inited.ranks = true; try { initRanks(); } catch (err) {} }
     if (tab === "online" && !inited.online) { inited.online = true; try { initOnline(); } catch (err) {} }
     if (tab === "online") { try { renderOnline(); } catch (err) {} }
   });
@@ -232,53 +219,8 @@ function enterApp(user) {
   const hash = location.hash.replace("#", "");
   if (hash === "admin" && isAdminRole) { inited.admin = true; try { initAdmin(); } catch (e) {} }
   if (hash === "applications" && isAdminRole) { inited.applications = true; try { initApplicationsPage(); } catch (e) {} }
-  if (hash === "contracts" && !ally) { inited.contracts = true; try { initContracts(); } catch (e) {} }
-  if (hash === "allies" && !ally) { inited.allies = true; try { initAllies(); } catch (e) {} }
-  if (hash === "rules" && !ally) { inited.rules = true; try { initRules(); } catch (e) {} }
-  if (hash === "music" && !ally) { inited.music = true; try { initMusic(); } catch (e) {} }
-  if (hash === "album" && !ally) { inited.album = true; try { initAlbum(); } catch (e) {} }
-  if (hash === "news" && !ally) { inited.captas = true; try { initCaptas(); } catch (e) {} }
-  if (hash === "premiums" && !ally) { inited.premiums = true; try { initPremiums(); } catch (e) {} }
-  if (hash === "nicks" && !ally) { inited.nicks = true; try { initNicks(); } catch (e) {} }
-  if (hash === "ranks" && !ally) { inited.ranks = true; try { initRanks(); } catch (e) {} }
-  if (hash === "online") { inited.online = true; try { initOnline(); } catch (e) {} }
-
-  const createBtn = document.getElementById("createContractBtn");
-  if (createBtn) createBtn.addEventListener("click", openCreateContract);
-
-  toast('Добро пожаловать, ' + user.login, "ok");
-}
-
-function applyRoleVisibility(isAlly) {
-  const hideForAlly = ["dashboard", "nicks", "ranks", "contracts", "news", "premiums", "allies", "music", "rules", "album", "applications", "online"];
-
-  document.querySelectorAll("#mainNav button").forEach(btn => {
-    const tab = btn.dataset.tab;
-    if (isAlly) {
-      if (hideForAlly.includes(tab)) {
-        btn.classList.add("hidden");
-      } else {
-        btn.classList.remove("hidden");
-      }
-    } else {
-      btn.classList.remove("hidden");
-    }
-  });
-}
-
-// ✅ Унифицированная очистка при выгрузке страницы
-window.addEventListener("beforeunload", () => {
-  const cleanups = [
-    ["Chat", () => destroyChat()],
-    ["ReadSubs", () => destroyReadSubs()],
-    ["Contracts", () => destroyContracts()],
-    ["Presence", async () => {
-      const { destroyPresence } = await import("./modules/chat/chat-presence.js");
-      destroyPresence();
-    }]
-  ];
-
-  cleanups.forEach(([name, fn]) => {
-    try { fn(); } catch (e) { console.warn(`[Cleanup ${name}]`, e); }
-  });
-});
+  if (hash === "contracts") { inited.contracts = true; try { initContracts(); } catch (e) {} }
+  if (hash === "allies") { inited.allies = true; try { initAllies(); } catch (e) {} }
+  if (hash === "rules") { inited.rules = true; try { initRules(); } catch (e) {} }
+  if (hash === "music") { inited.music = true; try { initMusic(); } catch (e) {} }
+  if (hash === "album") { inited.album
