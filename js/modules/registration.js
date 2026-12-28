@@ -8,13 +8,11 @@ import { safeFirestore } from "../core/utils.js";
 
 const DEMO_KEY = "re_demo_registration_requests";
 
-// ==================== ПОДАЧА ЗАЯВКИ ====================
 export async function submitRegistrationRequest(nick, pin, type = "resident") {
   if (!/^[A-Za-z0-9_]{3,32}$/.test(nick)) throw new Error("Ник: латиница, цифры, _ (3-32)");
   if (!/^[0-9]{4,8}$/.test(pin)) throw new Error("PIN: 4-8 цифр");
-  if (!["ally", "resident"].includes(type)) type = "resident";
+  type = "resident";
 
-  // Проверка: не занят ли ник
   const usersSnap = await safeFirestore(
     getDocs(query(collection(db, "users"), where("login", "==", nick))),
     null,
@@ -23,7 +21,6 @@ export async function submitRegistrationRequest(nick, pin, type = "resident") {
   );
   if (usersSnap && !usersSnap.empty) throw new Error("Такой ник уже занят");
 
-  // Проверка: нет ли pending-заявки
   const reqSnap = await safeFirestore(
     getDocs(query(collection(db, "registration_requests"), where("nick", "==", nick))),
     null,
@@ -47,7 +44,6 @@ export async function submitRegistrationRequest(nick, pin, type = "resident") {
 
   if (ref) return { id: ref.id, ...data };
 
-  // Демо
   const demo = JSON.parse(localStorage.getItem(DEMO_KEY) || "[]");
   const req = { id: "demo-reg-" + Date.now(), ...data };
   demo.push(req);
@@ -55,7 +51,6 @@ export async function submitRegistrationRequest(nick, pin, type = "resident") {
   return req;
 }
 
-// ==================== СПИСОК (одноразово) ====================
 export async function listRegistrationRequests() {
   const snap = await safeFirestore(
     getDocs(collection(db, "registration_requests")),
@@ -82,7 +77,6 @@ function saveDemoRequests(list) {
   localStorage.setItem(DEMO_KEY, JSON.stringify(list));
 }
 
-// ==================== LIVE-ПОДПИСКА ====================
 let unsubRequests = null;
 
 export function subscribeToRequests(callback) {
@@ -118,13 +112,12 @@ export function subscribeToRequests(callback) {
   };
 }
 
-// ==================== ОДОБРЕНИЕ ====================
 export async function approveRegistration(reqId) {
   const requests = await listRegistrationRequests();
   const req = requests.find(r => r.id === reqId);
   if (!req) throw new Error("Заявка не найдена");
 
-  const role = req.type === "ally" ? "ally" : "soul";
+  const role = "soul";
 
   await createUser({ login: req.nick, pin: req.pin, role, division: null });
 
@@ -151,7 +144,6 @@ export async function approveRegistration(reqId) {
   return req;
 }
 
-// ==================== ОТКЛОНЕНИЕ ====================
 export async function rejectRegistration(reqId, reason = "") {
   const result = await safeFirestore(
     updateDoc(doc(db, "registration_requests", reqId), {
@@ -176,7 +168,6 @@ export async function rejectRegistration(reqId, reason = "") {
   }
 }
 
-// ==================== УДАЛЕНИЕ ====================
 export async function deleteRegistration(reqId) {
   const result = await safeFirestore(
     deleteDoc(doc(db, "registration_requests", reqId)),
