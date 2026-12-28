@@ -16,11 +16,8 @@ function setLastReadAt(chatId, timestamp) {
 }
 
 export function updateUnreadBadge(chatId, allMessages) {
-  const badgeId = chatId === "allies" ? "chatAlliesBadge" : "chatBadge";
-  const panelId = chatId === "allies" ? "chat-allies" : "chat";
-  const badge = document.getElementById(badgeId);
-  const panel = document.getElementById(panelId);
-
+  const badge = document.getElementById("chatBadge");
+  const panel = document.getElementById("chat");
   if (!badge) return;
 
   const isOpen = panel && panel.classList.contains("active");
@@ -53,9 +50,7 @@ export function updateUnreadBadge(chatId, allMessages) {
 
 export function markChatAsRead(chatId) {
   setLastReadAt(chatId, Date.now());
-
-  const badgeId = chatId === "allies" ? "chatAlliesBadge" : "chatBadge";
-  const badge = document.getElementById(badgeId);
+  const badge = document.getElementById("chatBadge");
   if (badge) badge.style.display = "none";
 }
 
@@ -81,45 +76,26 @@ function stopTitleBlink() {
 }
 
 export function hasUnread() {
-  const residentsUnread = hasUnreadForChat("residents");
-  const alliesUnread = hasUnreadForChat("allies");
-  return residentsUnread || alliesUnread;
-}
-
-function hasUnreadForChat(chatId) {
-  const badgeId = chatId === "allies" ? "chatAlliesBadge" : "chatBadge";
-  const badge = document.getElementById(badgeId);
-  if (!badge) return false;
-  return badge.style.display !== "none" && badge.textContent !== "0";
+  const badge = document.getElementById("chatBadge");
+  return !!badge && badge.style.display !== "none" && badge.textContent !== "0";
 }
 
 export function notifyNewMessage(msg, isOwnMessage, chatId) {
   if (isOwnMessage) return;
-
-  const panelId = chatId === "allies" ? "chat-allies" : "chat";
-  const panel = document.getElementById(panelId);
+  const panel = document.getElementById("chat");
   const isOpen = panel && panel.classList.contains("active");
-
   if (isOpen) {
     markChatAsRead(chatId);
     return;
   }
-
   playNotificationSound();
-
-  if (!hasUnread()) {
-    startTitleBlink();
-  }
+  if (!hasUnread()) startTitleBlink();
 }
 
 export function resetUnread(tab) {
   if (tab === "chat") {
     markChatAsRead("residents");
   }
-  if (tab === "chat-allies") {
-    markChatAsRead("allies");
-  }
-
   if (!hasUnread()) {
     stopTitleBlink();
   }
@@ -127,7 +103,7 @@ export function resetUnread(tab) {
 
 export function initChatNotifications() {
   window.addEventListener("tabChange", (e) => {
-    if (e.detail.tab === "chat" || e.detail.tab === "chat-allies") {
+    if (e.detail.tab === "chat") {
       resetUnread(e.detail.tab);
     }
   });
