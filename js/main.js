@@ -223,4 +223,33 @@ function enterApp(user) {
   if (hash === "allies") { inited.allies = true; try { initAllies(); } catch (e) {} }
   if (hash === "rules") { inited.rules = true; try { initRules(); } catch (e) {} }
   if (hash === "music") { inited.music = true; try { initMusic(); } catch (e) {} }
-  if (hash === "album") { inited.album
+  if (hash === "album") { inited.album = true; try { initAlbum(); } catch (e) {} }
+  if (hash === "news") { inited.captas = true; try { initCaptas(); } catch (e) {} }
+  if (hash === "premiums") { inited.premiums = true; try { initPremiums(); } catch (e) {} }
+  if (hash === "nicks") { inited.nicks = true; try { initNicks(); } catch (e) {} }
+  if (hash === "ranks") { inited.ranks = true; try { initRanks(); } catch (e) {} }
+  if (hash === "online") { inited.online = true; try { initOnline(); } catch (e) {} }
+
+  const createBtn = document.getElementById("createContractBtn");
+  if (createBtn) createBtn.addEventListener("click", openCreateContract);
+
+  toast('Добро пожаловать, ' + user.login, "ok");
+}
+
+function applyRoleVisibility() {}
+
+window.addEventListener("beforeunload", () => {
+  const cleanups = [
+    ["Chat", () => destroyChat()],
+    ["ReadSubs", () => destroyReadSubs()],
+    ["Contracts", () => destroyContracts()],
+    ["Presence", async () => {
+      const { destroyPresence } = await import("./modules/chat/chat-presence.js");
+      destroyPresence();
+    }]
+  ];
+
+  cleanups.forEach(([name, fn]) => {
+    try { fn(); } catch (e) { console.warn(`[Cleanup ${name}]`, e); }
+  });
+});
